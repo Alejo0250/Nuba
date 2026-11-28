@@ -21,5 +21,4 @@ urlpatterns = [
     path("perfil/", views.perfil, name="perfil"),
     path("favoritos/", views.favoritos, name="favoritos"),
     path("favoritos/cambiar/", views.toggle_favorito, name="toggle_favorito"),
-    path("inventario/", views.inventario, name="inventario"),
 ]
