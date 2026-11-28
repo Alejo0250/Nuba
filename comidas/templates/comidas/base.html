@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
     <title>{% block title %}Nuba | Comida casera{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'comidas/css/nuba.css' %}?v=30">
+    <link rel="stylesheet" href="{% static 'comidas/css/nuba.css' %}?v=31">
     {% block extra_head %}{% endblock %}
 </head>
 <body data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}">
@@ -23,7 +23,7 @@
         </nav>
         <div class="header-actions">
             <span class="welcome-label">¡Hola! Bienvenido</span>
-            <a class="profile-button" href="{% url 'perfil' %}" aria-label="Abrir perfil">●</a>
+            <a class="profile-button" href="{% url 'perfil' %}" aria-label="Abrir perfil"><img src="{% static 'comidas/img/logos/logo-perfil.jpg' %}" alt=""></a>
         </div>
     </header>
     <main class="page-shell">
@@ -88,7 +88,6 @@
         <a class="{% if 'explorar' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'explorar' %}"><span class="mobile-nav-icon"><img class="nav-icon-explore" src="{% static 'comidas/img/logos/logo-explorar.jpg' %}" alt=""></span><span>Explorar</span></a>
         <a class="{% if request.resolver_match.url_name == 'pedido' or request.resolver_match.url_name == 'checkout' or request.resolver_match.url_name == 'checkout_carrito' or request.resolver_match.url_name == 'pago_demo' or request.resolver_match.url_name == 'pedido_confirmado' or request.resolver_match.url_name == 'pago_demo_qr' or request.resolver_match.url_name == 'pago_demo_estado' or request.resolver_match.url_name == 'mis_pedidos' %}is-active{% endif %}" href="{% url 'pedido' %}"><span class="mobile-nav-icon"><img class="nav-icon-order" src="{% static 'comidas/img/logos/logo-pedido.jpg' %}" alt=""></span><span>Pedido</span></a>
         <a class="{% if request.resolver_match.url_name == 'favoritos' %}is-active{% endif %}" href="{% url 'favoritos' %}"><span class="mobile-nav-icon favorite-nav-icon" aria-hidden="true">♡</span><span>Favoritos</span></a>
-        <a class="{% if request.resolver_match.url_name == 'perfil' %}is-active{% endif %}" href="{% url 'perfil' %}"><span class="mobile-nav-icon"><img class="nav-icon-profile" src="{% static 'comidas/img/logos/logo-perfil.jpg' %}" alt=""></span><span>Perfil</span></a>
     </nav>
     {{ favoritos_slugs|json_script:"favoritos-iniciales" }}
     <script>
