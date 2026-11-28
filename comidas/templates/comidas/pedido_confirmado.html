@@ -3,9 +3,9 @@
 {% block title %}Pedido recibido | Nuba{% endblock %}
 {% block content %}
 <section class="order-confirmation">
-    <div class="confirmation-mark {% if pedido.estado_pago == 'demo_aprobado' %}payment-success-pop{% endif %}" aria-hidden="true">✓</div>
+    <div class="confirmation-mark {% if pedido.estado_pago == 'demo_aprobado' %}payment-success-pop{% elif pedido.estado_pago == 'demo_rechazado' %}payment-result-failed{% elif pedido.estado_pago == 'pendiente' %}payment-result-pending{% endif %}" aria-hidden="true">{% if pedido.estado_pago == 'demo_rechazado' %}×{% elif pedido.estado_pago == 'pendiente' %}…{% else %}✓{% endif %}</div>
     <p class="eyebrow">NUBA · PEDIDO #{{ pedido.numero_pedido|stringformat:"03d" }}</p>
-    <h1>{% if pedido.estado_pago == 'demo_aprobado' %}¡Pago realizado con éxito!{% else %}¡Recibimos tu pedido!{% endif %}</h1>
+    <h1>{% if pedido.estado_pago == 'demo_aprobado' %}¡Pago realizado con éxito!{% elif pedido.estado_pago == 'demo_rechazado' %}Pago no aprobado{% elif pedido.estado_pago == 'pendiente' %}Pedido recibido, pago pendiente{% else %}¡Recibimos tu pedido!{% endif %}</h1>
     <p class="confirmation-lead">Tiempo estimado de entrega: <strong>{{ pedido.entrega_minutos_desde }}–{{ pedido.entrega_minutos_hasta }} min aprox.</strong></p>
     {% if pedido.estado_pago == 'demo_aprobado' %}<p class="demo-payment-result demo-payment-success payment-success-message" role="status">Pago simulado correctamente. No se realizó ningún cobro real.</p>{% endif %}
 

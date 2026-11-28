@@ -1114,7 +1114,7 @@ def pago_demo(request, pedido_id):
         if accion == "simular_rechazado":
             pedido_creado.estado_pago = Pedido.EstadoPago.DEMO_RECHAZADO
             pedido_creado.save(update_fields=("estado_pago",))
-            intento_rechazado = True
+            return redirect("pago_demo", pedido_id=pedido_creado.pk)
 
     token_qr = signing.dumps(
         {"pedido_id": pedido_creado.pk, "user_id": request.user.pk},

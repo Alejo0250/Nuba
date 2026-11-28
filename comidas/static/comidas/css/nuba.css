@@ -605,6 +605,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .checkout-back-link { display: block; margin-top: 15px; color: var(--plum); font-size: 12px; font-weight: 700; text-align: center; text-decoration: none; }
 .order-confirmation { max-width: 1000px; margin: 10px auto 30px; text-align: center; }
 .confirmation-mark { display: grid; width: 58px; height: 58px; place-items: center; margin: 0 auto 16px; border-radius: 50%; background: #e9f7e9; color: #27834a; font-size: 34px; font-weight: 800; }
+.confirmation-mark.payment-result-failed { background: #fff0f2; color: #b42345; }
+.confirmation-mark.payment-result-pending { background: #fff6df; color: #9b6a0b; }
 .order-confirmation > h1 { margin: 0; color: var(--plum); font-size: clamp(29px, 4vw, 40px); }
 .confirmation-lead { margin: 10px 0 24px; color: var(--muted); }
 .confirmation-lead strong { color: var(--plum); }
