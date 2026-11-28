@@ -1,5 +1,6 @@
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from django.contrib import messages
@@ -29,7 +30,7 @@ from .pila import Pila
 def _pedido_desde_token_pago(token):
     try:
         datos = signing.loads(token, salt="comidas.pago-demo.qr", max_age=900)
-        return Pedido.objects.get(pk=datos["pedido_id"])
+        return Pedido.objects.get(pk=datos["pedido_id"], usuario_id=datos["user_id"])
     except (signing.BadSignature, signing.SignatureExpired, KeyError, TypeError, ValueError, Pedido.DoesNotExist):
         raise Http404("El enlace de demostración venció o no es válido.")
 
@@ -1137,6 +1138,17 @@ def pago_demo_qr(request, token):
     if pedido_creado.metodo_pago == Pedido.MetodoPago.EFECTIVO:
         raise Http404("Este pedido no usa pago digital.")
 
+    if not request.user.is_authenticated:
+        # La sugerencia se guarda en la sesión del móvil, no en la URL.
+        request.session["qr_login_username"] = pedido_creado.usuario.get_username()
+        destino_pago = reverse("pago_demo_qr", args=[token])
+        destino_login = f"{reverse('iniciar_sesion')}?{urlencode({'next': destino_pago})}"
+        return redirect(destino_login)
+
+    # El enlace de pago queda vinculado a la cuenta que creó el pedido.
+    if request.user.pk != pedido_creado.usuario_id:
+        raise Http404("Este enlace de pago pertenece a otra cuenta.")
+
     if request.method == "POST" and pedido_creado.estado_pago != Pedido.EstadoPago.DEMO_APROBADO:
         pedido_creado.estado_pago = Pedido.EstadoPago.DEMO_APROBADO
         pedido_creado.estado = Pedido.Estado.PREPARANDO
@@ -1391,7 +1403,9 @@ def iniciar_sesion(request):
         return redirect("perfil")
 
     datos = request.POST if request.method == "POST" else None
-    form = InicioSesionForm(request, data=datos)
+    usuario_sugerido = request.session.pop("qr_login_username", "") if request.method == "GET" else ""
+    iniciales = {"username": usuario_sugerido} if usuario_sugerido else None
+    form = InicioSesionForm(request, data=datos, initial=iniciales)
     form.fields["username"].label = "Nombre de usuario o correo electrónico"
     form.fields["username"].widget.attrs.update({
         "autocomplete": "username",
@@ -1414,9 +1428,11 @@ def iniciar_sesion(request):
             return redirect(siguiente)
         return redirect("perfil")
 
+    siguiente = request.POST.get("next") or request.GET.get("next", "")
     return render(request, "comidas/iniciar_sesion.html", {
         "form": form,
-        "next": request.GET.get("next") or request.POST.get("next", ""),
+        "next": siguiente,
+        "es_pago_qr": siguiente.startswith("/pedido/pago-demo/qr/"),
     })
 
 

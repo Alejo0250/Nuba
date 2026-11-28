@@ -5,7 +5,7 @@
     <div class="account-card">
         <p class="eyebrow">BIENVENIDO A NUBA</p>
         <h1>Inicia sesión</h1>
-        <p class="account-intro">Ingresa a tu cuenta para revisar tus datos y direcciones.</p>
+        <p class="account-intro">{% if es_pago_qr %}Inicia sesión para continuar con el pago de este pedido.{% else %}Ingresa a tu cuenta para revisar tus datos y direcciones.{% endif %}</p>
         {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
         <form method="post" class="account-form">
             {% csrf_token %}
