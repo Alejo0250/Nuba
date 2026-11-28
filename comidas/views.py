@@ -824,11 +824,6 @@ def _agrupar_items_por_categoria(pedido):
     ]
 
 
-def pagina_pendiente(request, seccion):
-    titulos = {"pedido": "Tu pedido", "perfil": "Tu perfil"}
-    return render(request, "comidas/pendiente.html", {"titulo": titulos.get(seccion, "Próximamente")})
-
-
 def pedido(request):
     """Cada envío del modal crea un pedido independiente en la sesión."""
     _limpiar_carrito_legacy_pendiente(request)
