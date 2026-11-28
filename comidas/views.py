@@ -9,7 +9,6 @@ from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.contrib.auth.forms import AuthenticationForm
 from django.core import signing
 from django.db import IntegrityError, transaction
 from django.db.models import Max, Prefetch
@@ -22,7 +21,7 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 
 from .cola_circular import ColaCircular
-from .forms import CheckoutForm, DireccionForm, PerfilForm, RegistroForm
+from .forms import CheckoutForm, DireccionForm, InicioSesionForm, PerfilForm, RegistroForm
 from .models import Direccion, Favorito, ItemPedido, Pedido, Perfil
 from .pila import Pila
 
@@ -514,6 +513,38 @@ SECCIONES_INICIO = {
     "recomendaciones": ("Recomendaciones", "Los que más te pueden gustar", "recomendaciones"),
 }
 
+# Etiquetas editables para personalizar Recomendaciones según el perfil.
+# "sin_lactosa" se basa en los ingredientes declarados en este menú de muestra.
+ETIQUETAS_POR_PLATO = {
+    "almuerzo-001": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-002": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-003": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-004": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-005": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-006": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-007": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-008": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-009": ["vegetariano", "sin_lactosa"],
+    "almuerzo-010": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-011": ["vegetariano", "sin_lactosa"],
+    "almuerzo-012": ["casero_tradicional"],
+    "almuerzo-013": ["casero_tradicional"],
+    "almuerzo-014": ["sin_lactosa", "alto_en_proteinas"],
+    "almuerzo-015": ["vegetariano", "sin_lactosa"],
+    "ensalada-001": ["sin_lactosa", "alto_en_proteinas"],
+    "ensalada-002": ["vegetariano", "sin_lactosa"],
+    "ensalada-003": ["vegetariano", "sin_lactosa"],
+    "sopa-001": ["sin_lactosa", "alto_en_proteinas", "casero_tradicional"],
+    "sopa-002": ["vegetariano", "sin_lactosa", "casero_tradicional"],
+    "sopa-003": ["casero_tradicional"],
+    "bebida-001": ["vegetariano", "sin_lactosa", "casero_tradicional"],
+    "bebida-002": ["vegetariano", "sin_lactosa", "casero_tradicional"],
+    "bebida-003": ["vegetariano", "sin_lactosa", "casero_tradicional"],
+    "postre-001": ["vegetariano", "casero_tradicional"],
+    "postre-002": ["vegetariano", "sin_lactosa", "casero_tradicional"],
+    "postre-003": ["vegetariano", "casero_tradicional"],
+}
+
 
 def preparar_platos():
     """Prepara copias para las páginas; MENUS sigue siendo la fuente editable."""
@@ -522,6 +553,7 @@ def preparar_platos():
         for indice, elemento in enumerate(elementos, start=1):
             plato = elemento.copy()
             plato.setdefault("slug", f"{categoria}-{indice:03d}")
+            plato["etiquetas"] = list(ETIQUETAS_POR_PLATO.get(plato["slug"], []))
             plato.setdefault("categoria", CATEGORIA_SLUG.get(categoria, categoria))
             plato.setdefault("categoria_nombre", NOMBRES_CATEGORIA.get(categoria, categoria.title()))
             plato.setdefault("precio", "Por confirmar")
@@ -581,6 +613,11 @@ def ordenar_con_cola(platos, indice):
 
 def inicio(request):
     platos = preparar_platos()
+    perfil_usuario = (
+        Perfil.objects.filter(usuario=request.user).only("preferencias_alimentarias").first()
+        if request.user.is_authenticated else None
+    )
+    preferencias_usuario = set(perfil_usuario.preferencias_alimentarias or []) if perfil_usuario else set()
     almuerzos = [
         plato for plato in platos
         if plato["categoria"] == CATEGORIA_SLUG["almuerzo"]
@@ -590,9 +627,17 @@ def inicio(request):
         clave: almuerzos[posicion * 5:(posicion + 1) * 5]
         for posicion, clave in enumerate(claves_seccion)
     }
+    if preferencias_usuario:
+        grupos["recomendaciones"] = sorted(
+            grupos["recomendaciones"],
+            key=lambda plato: len(preferencias_usuario.intersection(plato["etiquetas"])),
+            reverse=True,
+        )
 
     colecciones = []
     for clave, (titulo, subtitulo, _) in SECCIONES_INICIO.items():
+        if clave == "recomendaciones" and preferencias_usuario:
+            subtitulo = "Priorizadas según tus preferencias alimentarias"
         total = len(grupos[clave])
         try:
             indice = int(request.GET.get(clave, 0)) % total if total else 0
@@ -1319,7 +1364,7 @@ def registro(request):
         user_model = get_user_model()
         with transaction.atomic():
             usuario = user_model.objects.create_user(
-                username=email,
+                username=form.cleaned_data["username"],
                 email=email,
                 password=form.cleaned_data["password1"],
             )
@@ -1346,11 +1391,13 @@ def iniciar_sesion(request):
         return redirect("perfil")
 
     datos = request.POST if request.method == "POST" else None
-    form = AuthenticationForm(request, data=datos)
-    form.fields["username"].label = "Correo electrónico"
+    form = InicioSesionForm(request, data=datos)
+    form.fields["username"].label = "Nombre de usuario o correo electrónico"
     form.fields["username"].widget.attrs.update({
-        "autocomplete": "email",
-        "placeholder": "tucorreo@ejemplo.com",
+        "autocomplete": "username",
+        "autocapitalize": "none",
+        "spellcheck": "false",
+        "placeholder": "Tu usuario o correo",
     })
     form.fields["password"].label = "Contraseña"
     form.fields["password"].widget.attrs.update({"autocomplete": "current-password"})
