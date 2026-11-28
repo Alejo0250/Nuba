@@ -1,0 +1,25 @@
+{% extends 'comidas/base.html' %}
+{% block title %}Iniciar sesión | Nuba{% endblock %}
+{% block content %}
+<section class="account-page">
+    <div class="account-card">
+        <p class="eyebrow">BIENVENIDO A NUBA</p>
+        <h1>Inicia sesión</h1>
+        <p class="account-intro">Ingresa a tu cuenta para revisar tus datos y direcciones.</p>
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <form method="post" class="account-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% for field in form %}
+            <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+            </div>
+            {% endfor %}
+            <button class="primary-button account-submit" type="submit">Iniciar sesión</button>
+        </form>
+        <p class="account-switch">¿Aún no tienes cuenta? <a href="{% url 'registro' %}">Regístrate</a></p>
+    </div>
+</section>
+{% endblock %}

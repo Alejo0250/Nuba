@@ -1,0 +1,18 @@
+{% extends 'comidas/base.html' %}
+{% load static %}
+{% block title %}{{ plato.nombre }} | Nuba{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'explorar' %}">Explorar</a><span>/</span><a href="{% url 'explorar_categoria' plato.categoria %}">{{ plato.categoria_nombre }}</a><span>/</span>{{ plato.nombre }}</div>
+<article class="detail-card">
+    <div class="detail-image-wrap"><img src="{% static plato.imagen %}" alt="{{ plato.nombre }}"></div>
+    <div class="detail-copy">
+        <span class="dish-category">{{ plato.categoria_nombre }}</span>
+        <h1>{{ plato.nombre }}</h1>
+        <div class="detail-rating"><span class="rating">★ {{ plato.calificacion }}</span><span>Preparado con cariño</span></div>
+        <p class="detail-description">{{ plato.descripcion }}</p>
+        <div class="detail-facts"><div><span>Precio</span><strong>{% if plato.precio == 'Por confirmar' %}Por confirmar{% else %}S/{{ plato.precio }}{% endif %}</strong></div><div><span>Disponibilidad</span><strong>Hoy</strong></div></div>
+        <p class="detail-note">Pronto agregaremos más información de ingredientes, porciones y opciones para tu pedido.</p>
+        <a class="primary-button" href="{% url 'explorar_categoria' plato.categoria %}">Volver a {{ plato.categoria_nombre }}</a>
+    </div>
+</article>
+{% endblock %}

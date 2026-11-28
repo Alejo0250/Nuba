@@ -1,0 +1,64 @@
+{% extends 'comidas/base.html' %}
+{% load static %}
+{% block title %}Pago de demostración | Nuba{% endblock %}
+{% block content %}
+<section class="demo-payment-page">
+    <div class="demo-payment-banner demo-payment-banner-compact"><strong>MODO DEMOSTRACIÓN</strong><span>Pedido #{{ pedido.numero_pedido|stringformat:"03d" }}</span></div>
+    <header class="demo-payment-heading">
+        <p class="eyebrow">NUBA · PEDIDO #{{ pedido.numero_pedido|stringformat:"03d" }} · {{ pedido.get_metodo_pago_display|upper }}</p>
+        <h1>Confirma tu pago</h1>
+        <p>Completa el paso de prueba para continuar con tu pedido.</p>
+    </header>
+    {% if intento_rechazado %}<div class="demo-payment-result demo-payment-failed" role="status">La prueba fue rechazada. Puedes volver a intentarlo.</div>{% endif %}
+    <div class="demo-payment-card">
+        <div class="demo-payment-provider"><span class="demo-provider-mark">N</span><div><strong>Nuba</strong><small>Pago de demostración · <span data-current-method>{{ pedido.get_metodo_pago_display }}</span></small></div><span class="demo-lock" aria-hidden="true">♧</span></div>
+        {% include 'comidas/_marcas_pago_demo.html' %}
+        <div class="demo-payment-amount"><span>Total del pedido</span><strong>S/{{ pedido.total|floatformat:2 }}</strong></div>
+        <div class="demo-payment-detail"><span>Entrega a</span><strong>{{ pedido.direccion_entrega }}</strong></div>
+        <div class="demo-payment-detail"><span>Tiempo aproximado</span><strong>{{ pedido.entrega_minutos_desde }}–{{ pedido.entrega_minutos_hasta }} min</strong></div>
+        <div class="demo-qr-panel">
+            <h2>QR de prueba</h2>
+            <div class="demo-qr-code" role="img" aria-label="QR de demostración que abre la confirmación del pedido">{{ qr_svg }}</div>
+            <span>Confirma la simulación desde el celular para actualizar ambas pantallas.</span>
+            <a class="demo-qr-open-link" href="{{ qr_url }}" target="_blank" rel="noopener">Abrir simulación en este dispositivo</a>
+            <span id="demo-qr-waiting" class="demo-qr-waiting" role="status">Esperando confirmación desde el celular…</span>
+        </div>
+        <div class="demo-payment-actions demo-desktop-actions">
+            <form method="post" data-demo-payment-form>{% csrf_token %}<input type="hidden" name="accion" value="simular_aprobado"><button class="demo-approve-button" type="submit">Simular pago aprobado</button></form>
+            <form method="post" data-demo-payment-form>{% csrf_token %}<input type="hidden" name="accion" value="simular_rechazado"><button class="demo-reject-button" type="submit">Simular pago rechazado</button></form>
+        </div>
+        <form method="post" class="demo-mobile-direct-form">{% csrf_token %}<input type="hidden" name="accion" value="simular_aprobado"><button class="demo-approve-button" type="submit">Simular pago en este móvil</button></form>
+    </div>
+    <a class="checkout-back-link" href="{% url 'pedido_confirmado' pedido.pk %}">Volver al resumen del pedido</a>
+    <a class="checkout-back-link" href="{% url 'mis_pedidos' %}">Ver mis pedidos</a>
+</section>
+<script>
+    document.querySelectorAll("[data-demo-payment-form]").forEach((form) => form.addEventListener("submit", (event) => {
+        const button = form.querySelector("button");
+        if (button.disabled) { event.preventDefault(); return; }
+        event.preventDefault(); button.disabled = true; button.textContent = "Procesando simulación…";
+        window.setTimeout(() => form.submit(), 650);
+    }));
+</script>
+<script>
+    (() => {
+        const status = document.getElementById("demo-qr-waiting");
+        let checking = false;
+        window.setInterval(async () => {
+            if (checking || document.hidden) return;
+            checking = true;
+            try {
+                const response = await fetch("{{ estado_url }}", { credentials: "same-origin", cache: "no-store" });
+                if (!response.ok) return;
+                const result = await response.json();
+                if (result.aprobado) {
+                    status.textContent = "¡Pago realizado con éxito! Abriendo el resumen…";
+                    status.classList.add("demo-qr-approved");
+                    window.location.assign(result.confirmacion_url);
+                }
+            } catch (_) { /* Reintenta en el siguiente intervalo. */ }
+            finally { checking = false; }
+        }, 1800);
+    })();
+</script>
+{% endblock %}

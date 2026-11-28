@@ -1,0 +1,43 @@
+{% extends 'comidas/base.html' %}
+{% block title %}Mis pedidos | Nuba{% endblock %}
+{% block content %}
+<section class="page-intro order-history-intro">
+    <p class="eyebrow">NUBA · TU CUENTA</p>
+    <h1>Mis pedidos</h1>
+    <p class="hero-copy">Cada recibo conserva sus productos y su estado por separado.</p>
+    <a class="primary-button" href="{% url 'pedido' %}">Volver al carrito actual</a>
+</section>
+
+{% if pedidos %}
+<section class="order-history-list" aria-label="Lista de pedidos">
+    {% for pedido in pedidos %}
+    <article class="order-history-card">
+        <header class="order-history-heading">
+            <div><p class="eyebrow">RECIBO #{{ pedido.numero_pedido|stringformat:"03d" }}</p><time datetime="{{ pedido.creado|date:'c' }}">{{ pedido.creado|date:'d/m/Y · H:i' }}</time></div>
+            <span class="order-status-badge {% if pedido.estado_pago == 'demo_aprobado' %}is-paid{% elif pedido.estado_pago == 'demo_rechazado' %}is-rejected{% elif pedido.estado_pago == 'pendiente' %}is-pending{% endif %}">{{ pedido.get_estado_pago_display }}</span>
+        </header>
+        <div class="order-history-items">
+            {% for grupo in pedido.items_por_categoria %}
+            <section class="order-history-category">
+                <h3>{{ grupo.nombre }}</h3>
+                {% for item in grupo.items %}
+                <div><span>{{ item.cantidad }} × {{ item.nombre_plato }}</span><strong>S/{{ item.subtotal|floatformat:2 }}</strong></div>
+                {% endfor %}
+            </section>
+            {% endfor %}
+        </div>
+        <div class="order-history-footer">
+            <div><span>{{ pedido.get_metodo_pago_display }} · {{ pedido.get_estado_display }}</span><strong>Total: S/{{ pedido.total|floatformat:2 }}</strong></div>
+            {% if pedido.metodo_pago != 'efectivo' and pedido.estado_pago != 'demo_aprobado' %}
+            <a class="primary-button" href="{% url 'pago_demo' pedido.pk %}">{% if pedido.estado_pago == 'demo_rechazado' %}Reintentar pago{% else %}Continuar pago{% endif %}</a>
+            {% else %}
+            <a class="secondary-button" href="{% url 'pedido_confirmado' pedido.pk %}">Ver recibo</a>
+            {% endif %}
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<section class="empty-state order-history-empty"><h2>Aún no tienes pedidos guardados</h2><p>Al confirmar el checkout, cada recibo aparecerá aquí para que puedas retomarlo.</p><a class="primary-button" href="{% url 'explorar' %}">Explorar menú</a></section>
+{% endif %}
+{% endblock %}

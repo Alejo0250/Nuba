@@ -1,0 +1,68 @@
+{% extends 'comidas/base.html' %}
+{% block title %}Mi perfil | Nuba{% endblock %}
+{% block content %}
+<section class="account-page profile-page">
+    <header class="account-heading">
+        <p class="eyebrow">TU CUENTA NUBA</p>
+        <h1>Mi perfil</h1>
+        <p class="account-intro">Administra tus datos, preferencias y direcciones de entrega.</p>
+    </header>
+
+    {% for message in messages %}<div class="account-message">{{ message }}</div>{% endfor %}
+
+    <div class="profile-grid">
+        <section class="account-card">
+            <h2>Mis datos y preferencias</h2>
+            <form method="post" class="account-form">
+                {% csrf_token %}<input type="hidden" name="accion" value="actualizar_perfil">
+                {% for field in perfil_form %}
+                    {% if field.name != 'preferencias' %}
+                    <div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                    {% endif %}
+                {% endfor %}
+                <fieldset class="preference-fieldset"><legend>Preferencias alimentarias</legend>
+                    <div class="preference-list">
+                        {% for checkbox in perfil_form.preferencias %}
+                        <label class="preference-option">{{ checkbox.tag }}<span>{{ checkbox.choice_label }}</span></label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <button class="primary-button account-submit" type="submit">Guardar cambios</button>
+            </form>
+        </section>
+
+        <section class="account-card address-card">
+            <h2>Mis direcciones</h2>
+            {% if direcciones %}
+            <div class="address-list">
+                {% for direccion in direcciones %}
+                <article class="address-item">
+                    <div class="address-item-heading"><strong>{{ direccion.get_tipo_display }}</strong>{% if direccion.es_predeterminada %}<span class="address-default">Principal</span>{% endif %}</div>
+                    <p>{{ direccion.direccion }}</p>
+                    {% if direccion.referencia %}<small>{{ direccion.referencia }}</small>{% endif %}
+                    <div class="address-actions">
+                        {% if not direccion.es_predeterminada %}<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="marcar_direccion"><input type="hidden" name="direccion_id" value="{{ direccion.pk }}"><button type="submit" class="text-button">Hacer principal</button></form>{% endif %}
+                        <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="eliminar_direccion"><input type="hidden" name="direccion_id" value="{{ direccion.pk }}"><button type="submit" class="text-button danger-button">Eliminar</button></form>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}<p class="account-intro">Todavía no tienes direcciones guardadas.</p>{% endif %}
+
+            <h3 class="address-form-title">Agregar dirección</h3>
+            {% if direccion_form.non_field_errors %}<div class="form-errors">{{ direccion_form.non_field_errors }}</div>{% endif %}
+            <form method="post" class="account-form">
+                {% csrf_token %}<input type="hidden" name="accion" value="agregar_direccion">
+                {% for field in direccion_form %}
+                <div class="form-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %}">
+                    {% if field.field.widget.input_type == 'checkbox' %}{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}
+                    {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                </div>
+                {% endfor %}
+                <button class="primary-button account-submit" type="submit">Guardar dirección</button>
+            </form>
+        </section>
+    </div>
+    <form method="post" action="{% url 'cerrar_sesion' %}" class="logout-form">{% csrf_token %}<button type="submit" class="text-button">Cerrar sesión</button></form>
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'comidas/base.html' %}
+{% load static %}
+{% block title %}Tus pedidos | Nuba{% endblock %}
+{% block content %}
+<section class="page-intro">
+    <p class="eyebrow">NUBA</p>
+    <h1>Tus pedidos</h1>
+    <p class="hero-copy">Cada selección que agregas desde Comprar forma un pedido separado. Puedes revisar y pagar cada uno por su cuenta.</p>
+    {% if request.user.is_authenticated %}<a class="order-history-shortcut" href="{% url 'mis_pedidos' %}">Ver todos mis pedidos →</a>{% endif %}
+</section>
+
+{% for message in messages %}<div class="account-message">{{ message }}</div>{% endfor %}
+{% include 'comidas/_pedidos_guardados.html' %}
+
+<section class="cart-new-orders" aria-label="Pedidos nuevos del carrito">
+    <div class="cart-pending-heading"><div><p class="eyebrow">PENDIENTES</p><h2>Pedidos pendientes de confirmar</h2></div></div>
+{% if pedidos_carrito %}
+{% for pedido_carrito in pedidos_carrito %}
+<div class="cart-layout">
+    <section class="cart-items" aria-label="Productos del pedido">
+        <header class="cart-draft-heading"><div><p class="eyebrow">PENDIENTE · CARRITO</p><h2>Pedido #{{ pedido_carrito.numero|stringformat:"03d" }}</h2><span class="cart-draft-categories">{% for categoria in pedido_carrito.categorias %}{% if not forloop.first %} · {% endif %}{{ categoria }}{% endfor %}</span></div><span>{{ pedido_carrito.cantidad_total }} producto(s)</span></header>
+        {% for item in pedido_carrito.items %}
+        <article class="cart-item">
+            <img src="{% static item.imagen %}" alt="{{ item.nombre }}">
+            <div class="cart-item-copy"><span>{{ item.categoria_nombre }}</span><h2>{{ item.nombre }}</h2><p>S/{{ item.precio }} por unidad</p></div>
+            <form class="cart-quantity-form" method="post">
+                {% csrf_token %}<input type="hidden" name="accion" value="actualizar"><input type="hidden" name="carrito_id" value="{{ pedido_carrito.id }}"><input type="hidden" name="slug" value="{{ item.slug }}">
+                <label for="cantidad-{{ pedido_carrito.numero }}-{{ item.slug }}">Cantidad</label><input id="cantidad-{{ pedido_carrito.numero }}-{{ item.slug }}" type="number" name="cantidad" min="1" max="99" value="{{ item.cantidad }}"><button type="submit">Actualizar</button>
+            </form>
+            <strong class="cart-subtotal">S/{{ item.subtotal|floatformat:2 }}</strong>
+            <form method="post" class="cart-remove-form">{% csrf_token %}<input type="hidden" name="accion" value="eliminar"><input type="hidden" name="carrito_id" value="{{ pedido_carrito.id }}"><input type="hidden" name="slug" value="{{ item.slug }}"><button type="submit" aria-label="Quitar {{ item.nombre }} de Pedido {{ pedido_carrito.numero }}">Quitar</button></form>
+        </article>
+        {% endfor %}
+    </section>
+    <aside class="cart-summary"><p>Pedido #{{ pedido_carrito.numero|stringformat:"03d" }} · {{ pedido_carrito.cantidad_total }} producto(s)</p><h2>Subtotal</h2><strong>S/{{ pedido_carrito.total|floatformat:2 }}</strong><p class="cart-note">Este grupo se paga y guarda como un pedido independiente. Puedes seguir explorando y agregar otro pedido sin mezclarlo con este.</p><a class="primary-button" href="{% url 'checkout_carrito' pedido_carrito.id %}">Continuar con este pedido</a><a class="cart-continue-link" href="{% url 'explorar' %}">Agregar otro pedido</a><form method="post">{% csrf_token %}<input type="hidden" name="accion" value="vaciar"><input type="hidden" name="carrito_id" value="{{ pedido_carrito.id }}"><button class="clear-cart-button" type="submit">Quitar este pedido</button></form></aside>
+</div>
+{% endfor %}
+{% else %}
+<section class="empty-state cart-empty"><span class="coming-icon"><img src="{% static 'comidas/img/logos/logo-carrito.png' %}" alt=""></span><h2>Aún no agregaste pedidos al carrito</h2><p>Cada vez que agregues una selección desde Comprar, se guardará como otro pedido independiente. Los recibos ya enviados al pago permanecen arriba.</p><a class="primary-button" href="{% url 'explorar' %}">Explorar menú</a>{% if request.user.is_authenticated %}<a class="cart-continue-link" href="{% url 'mis_pedidos' %}">Abrir Mis pedidos</a>{% endif %}</section>
+{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'comidas/base.html' %}
+{% load static %}
+{% block title %}Inicio | Nuba{% endblock %}
+{% block content %}
+<section class="welcome-hero">
+    <div>
+        <p class="eyebrow">COMIDA CASERA, CERCA DE TI</p>
+        <h1>¿Qué se te antoja hoy?</h1>
+        <p class="hero-copy">Descubre platos preparados con cariño para compartir.</p>
+    </div>
+    <a class="hero-explore" href="{% url 'explorar' %}">Explorar menú <span>→</span></a>
+</section>
+
+<div class="home-sections">
+{% for coleccion in colecciones %}
+    <section class="food-section" id="{{ coleccion.clave }}" aria-label="{{ coleccion.titulo }}">
+        <div class="section-heading">
+            <div>
+                <h2>{{ coleccion.titulo }}</h2>
+                <p>{{ coleccion.subtitulo }}</p>
+            </div>
+            <div class="carousel-arrows">
+                <button type="button" data-carousel-control data-target="{{ coleccion.clave }}" data-direction="previous" aria-label="Anterior en {{ coleccion.titulo }}">‹</button>
+                <button type="button" data-carousel-control data-target="{{ coleccion.clave }}" data-direction="next" aria-label="Siguiente en {{ coleccion.titulo }}">›</button>
+            </div>
+        </div>
+        <div class="food-track">
+            {% if coleccion.platos %}
+                {% for plato in coleccion.platos %}
+                <article class="food-card js-plato-info" role="button" tabindex="0"
+                   data-plato-info data-slug="{{ plato.slug }}" data-nombre="{{ plato.nombre }}" data-categoria="{{ plato.categoria_nombre }}"
+                   data-imagen="{% static plato.imagen %}" data-descripcion="{{ plato.descripcion }}"
+                   data-precio="{{ plato.precio }}" data-precio-regular="{{ plato.precio_regular|default:'' }}" data-calificacion="{{ plato.calificacion }}"
+                   data-platos-listos="{{ plato.platos_listos }}" data-porcentaje-raciones="{{ plato.porcentaje_raciones }}"
+                   data-volumen-porcion-ml="{{ plato.volumen_porcion_ml|default:'' }}" data-disponibles-litros="{{ plato.disponibles_litros|default:'' }}" data-porcentaje-disponible="{{ plato.porcentaje_disponible|default:0 }}"
+                   data-ingredientes="{{ plato.ingredientes|join:', ' }}"
+                   data-calorias="{{ plato.calorias }}" data-proteina="{{ plato.proteina }}"
+                   data-carbohidratos="{{ plato.carbohidratos }}">
+                    <div class="food-photo-wrap">
+                        <img src="{% static plato.imagen %}" alt="{{ plato.nombre }}" class="food-photo">
+                        {% if coleccion.clave == 'promociones' %}<span class="offer-tag">Oferta</span>{% endif %}
+                        <button class="favorite-mark" type="button" data-favorite-toggle="{{ plato.slug }}" aria-label="Agregar a favoritos" aria-pressed="false"><img src="{% static 'comidas/img/logos/logo-corazon1.png' %}" alt=""></button>
+                    </div>
+                    <div class="food-card-info">
+                        <h3>{{ plato.nombre }}</h3>
+                        <div class="food-meta">
+                            <span class="rating">★ {{ plato.calificacion }}</span>
+                            <span class="card-price">{% if plato.precio_regular %}<s>S/{{ plato.precio_regular }}</s><strong>S/{{ plato.precio }}</strong>{% else %}{% if plato.precio == 'Por confirmar' %}Precio por confirmar{% else %}S/{{ plato.precio }}{% endif %}{% endif %}</span>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            {% else %}
+                <p class="empty-state">Pronto agregaremos opciones a esta sección.</p>
+            {% endif %}
+        </div>
+    </section>
+{% endfor %}
+</div>
+<script>
+    (() => {
+        document.querySelectorAll("[data-carousel-control]").forEach((button) => {
+            button.addEventListener("click", async () => {
+                if (button.disabled) return;
+                const track = document.querySelector(`#${CSS.escape(button.dataset.target)} .food-track`);
+                if (!track) return;
+                const cards = [...track.querySelectorAll(":scope > .food-card")];
+                if (cards.length < 2) return;
+
+                button.disabled = true;
+                const next = button.dataset.direction === "next";
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    if (next) track.append(cards[0]);
+                    else track.prepend(cards[cards.length - 1]);
+                    button.disabled = false;
+                    return;
+                }
+                const offset = next ? -10 : 10;
+                try {
+                    const exitAnimation = track.animate(
+                        [{ opacity: 1, transform: "translateX(0)" }, { opacity: .45, transform: `translateX(${offset}px)` }],
+                        { duration: 110, easing: "ease-in", fill: "forwards" }
+                    );
+                    await exitAnimation.finished;
+                    exitAnimation.cancel();
+                    if (next) track.append(cards[0]);
+                    else track.prepend(cards[cards.length - 1]);
+                    track.animate(
+                        [{ opacity: .45, transform: `translateX(${-offset}px)` }, { opacity: 1, transform: "translateX(0)" }],
+                        { duration: 170, easing: "ease-out" }
+                    );
+                } finally {
+                    window.setTimeout(() => { button.disabled = false; }, 180);
+                }
+            });
+        });
+    })();
+</script>
+{% endblock %}

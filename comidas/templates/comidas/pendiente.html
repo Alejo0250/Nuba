@@ -1,0 +1,5 @@
+{% extends 'comidas/base.html' %}
+{% block title %}{{ titulo }} | Nuba{% endblock %}
+{% block content %}
+<section class="empty-state coming-soon"><span class="coming-icon">✦</span><p class="eyebrow">NUBA</p><h1>{{ titulo }}</h1><p>Esta sección estará disponible pronto.</p><a class="primary-button" href="{% url 'inicio' %}">Volver al inicio</a></section>
+{% endblock %}

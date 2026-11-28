@@ -1,0 +1,308 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>{% block title %}Nuba | Comida casera{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'comidas/css/nuba.css' %}?v=30">
+    {% block extra_head %}{% endblock %}
+</head>
+<body data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}">
+    <header class="site-header">
+        <a class="brand" href="{% url 'inicio' %}" aria-label="Nuba, ir a inicio">
+            <span class="brand-mark">N</span>
+            <span class="brand-copy"><strong>Nuba</strong><small>Comida que se siente en casa</small></span>
+        </a>
+        <nav class="desktop-nav" aria-label="Navegación principal">
+            <a class="{% if request.resolver_match.url_name == 'inicio' %}is-active{% endif %}" href="{% url 'inicio' %}">Inicio</a>
+            <a class="{% if 'explorar' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'explorar' %}">Explorar</a>
+            <a class="{% if request.resolver_match.url_name == 'pedido' or request.resolver_match.url_name == 'checkout' or request.resolver_match.url_name == 'checkout_carrito' or request.resolver_match.url_name == 'pago_demo' or request.resolver_match.url_name == 'pedido_confirmado' or request.resolver_match.url_name == 'pago_demo_qr' or request.resolver_match.url_name == 'pago_demo_estado' or request.resolver_match.url_name == 'mis_pedidos' %}is-active{% endif %}" href="{% url 'pedido' %}">Pedido</a>
+            <a class="{% if request.resolver_match.url_name == 'favoritos' %}is-active{% endif %}" href="{% url 'favoritos' %}">Favoritos</a>
+        </nav>
+        <div class="header-actions">
+            <span class="welcome-label">¡Hola! Bienvenido</span>
+            <a class="profile-button" href="{% url 'perfil' %}" aria-label="Abrir perfil">●</a>
+        </div>
+    </header>
+    <main class="page-shell">
+        {% block content %}{% endblock %}
+    </main>
+
+    <dialog class="food-dialog" id="food-dialog" aria-labelledby="modal-food-name">
+        <div class="food-dialog-panel">
+            <button class="dialog-close" type="button" aria-label="Cerrar información">×</button>
+            <div class="dialog-photo"><img id="modal-food-image" src="" alt=""></div>
+            <div class="dialog-details">
+                <span class="dish-category" id="modal-food-category"></span>
+                <h2 id="modal-food-name"></h2>
+                <div class="detail-rating"><span class="rating" id="modal-food-rating"></span><span>Preparado con cariño</span></div>
+                <div class="dialog-description-row"><p class="dialog-description" id="modal-food-description"></p><button class="dialog-favorite" type="button" id="modal-favorite" data-favorite-modal aria-label="Agregar a favoritos" aria-pressed="false"><img src="{% static 'comidas/img/logos/logo-corazon1.png' %}" alt=""></button></div>
+                <div class="dialog-summary">
+                    <div class="dialog-price"><span>Precio</span><s id="modal-food-regular-price" hidden></s><strong id="modal-food-price"></strong></div>
+                    <div class="servings-badge">
+                        <img class="servings-logo" src="{% static 'comidas/img/logos/cucharon-logo.jpg' %}" alt="">
+                        <div class="servings-content">
+                            <div class="servings-text"><strong id="modal-food-servings"></strong><span id="modal-food-servings-label">platos listos</span></div>
+                            <div class="servings-bar" id="modal-food-progressbar" role="progressbar" aria-label="Platos listos" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><span id="modal-food-progress"></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="dialog-extra">
+                    <section class="ingredients-block"><h3>Ingredientes</h3><ul id="modal-food-ingredients"></ul></section>
+                    <section class="nutrition-block"><h3>Información nutricional</h3><p id="modal-food-serving-size" hidden>Por porción: <strong id="modal-food-serving-size-value"></strong> ml</p><div class="nutrition-pills"><span id="modal-food-calories"></span><span id="modal-food-protein"></span><span id="modal-food-carbs"></span></div></section>
+                </div>
+                <button class="buy-button" id="modal-buy-button" type="button"><img src="{% static 'comidas/img/logos/logo-carrito.png' %}" alt="">COMPRAR</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog class="order-dialog" id="order-dialog" aria-labelledby="order-dialog-title">
+        <div class="order-dialog-panel">
+            <button class="dialog-close" type="button" aria-label="Cerrar selección">×</button>
+            <p class="eyebrow">ARMA TU PEDIDO</p>
+            <h2 id="order-dialog-title">Selecciona lo que vas a comprar</h2>
+            <p class="order-intro">El elemento desde el que empezaste ya está seleccionado. Puedes elegir más y ajustar las cantidades.</p>
+            <form id="order-form" method="post" action="{% url 'pedido' %}">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="agregar">
+                <div class="order-options">
+                    {% for plato in catalogo_pedido %}
+                    {% ifchanged plato.categoria_nombre %}<h3 class="order-category-heading">{{ plato.categoria_nombre }}</h3>{% endifchanged %}
+                    <div class="order-option" data-order-option data-slug="{{ plato.slug }}" data-price="{{ plato.precio }}">
+                        <input class="order-checkbox" type="checkbox" name="platos" value="{{ plato.slug }}" id="pedido-{{ plato.slug }}">
+                        <img src="{% static plato.imagen %}" alt="">
+                        <label for="pedido-{{ plato.slug }}"><strong>{{ plato.nombre }}</strong><span>{{ plato.categoria_nombre }}</span><b>S/{{ plato.precio }}</b></label>
+                        <input class="order-quantity" type="number" name="cantidad-{{ plato.slug }}" min="1" max="99" value="1" aria-label="Cantidad de {{ plato.nombre }}" disabled>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="order-footer"><strong>Total seleccionado: <span id="order-total">S/0.00</span></strong><button class="buy-button" type="submit"><img src="{% static 'comidas/img/logos/logo-carrito.png' %}" alt="">AGREGAR AL PEDIDO</button></div>
+            </form>
+        </div>
+    </dialog>
+
+    <nav class="mobile-nav" aria-label="Navegación móvil">
+        <a class="{% if request.resolver_match.url_name == 'inicio' %}is-active{% endif %}" href="{% url 'inicio' %}"><span class="mobile-nav-icon"><img class="nav-icon-home" src="{% static 'comidas/img/logos/logo-inicio.jpg' %}" alt=""></span><span>Inicio</span></a>
+        <a class="{% if 'explorar' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'explorar' %}"><span class="mobile-nav-icon"><img class="nav-icon-explore" src="{% static 'comidas/img/logos/logo-explorar.jpg' %}" alt=""></span><span>Explorar</span></a>
+        <a class="{% if request.resolver_match.url_name == 'pedido' or request.resolver_match.url_name == 'checkout' or request.resolver_match.url_name == 'checkout_carrito' or request.resolver_match.url_name == 'pago_demo' or request.resolver_match.url_name == 'pedido_confirmado' or request.resolver_match.url_name == 'pago_demo_qr' or request.resolver_match.url_name == 'pago_demo_estado' or request.resolver_match.url_name == 'mis_pedidos' %}is-active{% endif %}" href="{% url 'pedido' %}"><span class="mobile-nav-icon"><img class="nav-icon-order" src="{% static 'comidas/img/logos/logo-pedido.jpg' %}" alt=""></span><span>Pedido</span></a>
+        <a class="{% if request.resolver_match.url_name == 'favoritos' %}is-active{% endif %}" href="{% url 'favoritos' %}"><span class="mobile-nav-icon favorite-nav-icon" aria-hidden="true">♡</span><span>Favoritos</span></a>
+        <a class="{% if request.resolver_match.url_name == 'perfil' %}is-active{% endif %}" href="{% url 'perfil' %}"><span class="mobile-nav-icon"><img class="nav-icon-profile" src="{% static 'comidas/img/logos/logo-perfil.jpg' %}" alt=""></span><span>Perfil</span></a>
+    </nav>
+    {{ favoritos_slugs|json_script:"favoritos-iniciales" }}
+    <script>
+        (() => {
+            const dialog = document.getElementById("food-dialog");
+            const orderDialog = document.getElementById("order-dialog");
+            const image = document.getElementById("modal-food-image");
+            const ingredientList = document.getElementById("modal-food-ingredients");
+            const modalButton = document.getElementById("modal-favorite");
+            let favorites = JSON.parse(document.getElementById("favoritos-iniciales")?.textContent || "[]");
+
+            function isFavorite(slug) { return favorites.includes(slug); }
+            function paintFavorite(button, active) {
+                button.setAttribute("aria-pressed", String(active));
+                button.setAttribute("aria-label", active ? "Quitar de favoritos" : "Agregar a favoritos");
+                const heart = button.querySelector("img");
+                if (heart) heart.src = active
+                    ? "{% static 'comidas/img/logos/logo-corazon2.png' %}"
+                    : "{% static 'comidas/img/logos/logo-corazon1.png' %}";
+            }
+            function updateFavoriteState(slug, active) {
+                favorites = active
+                    ? [...new Set([...favorites, slug])]
+                    : favorites.filter((item) => item !== slug);
+                document.querySelectorAll("[data-favorite-toggle]").forEach((button) => {
+                    if (button.dataset.favoriteToggle === slug) paintFavorite(button, active);
+                });
+                if (modalButton.dataset.slug === slug) paintFavorite(modalButton, active);
+                const count = document.getElementById("favorites-count");
+                if (count) count.textContent = favorites.length;
+            }
+            async function toggleFavorite(slug) {
+                if (document.body.dataset.authenticated !== "true") {
+                    const loginUrl = new URL("{% url 'iniciar_sesion' %}", window.location.origin);
+                    loginUrl.searchParams.set("next", window.location.pathname + window.location.search);
+                    window.location.href = loginUrl;
+                    return;
+                }
+
+                const relatedButtons = [...document.querySelectorAll("[data-favorite-toggle]")]
+                    .filter((button) => button.dataset.favoriteToggle === slug);
+                const wasFavorite = isFavorite(slug);
+                const willBeFavorite = !wasFavorite;
+                const favoriteCard = relatedButtons
+                    .find((button) => button.closest(".favorite-item"))
+                    ?.closest(".favorite-item");
+
+                // Actualiza el corazón al instante y persiste el cambio en segundo plano.
+                updateFavoriteState(slug, willBeFavorite);
+                if (willBeFavorite) {
+                    relatedButtons.forEach(animateFavorite);
+                    if (modalButton.dataset.slug === slug) animateFavorite(modalButton);
+                } else if (favoriteCard) {
+                    favoriteCard.classList.add("favorite-removing");
+                    window.setTimeout(() => {
+                        favoriteCard.remove();
+                        const grid = document.getElementById("favorites-grid");
+                        if (grid && !grid.querySelector(".favorite-item")) {
+                            grid.hidden = true;
+                            const emptyState = document.getElementById("favorites-empty-state");
+                            if (emptyState) {
+                                emptyState.hidden = false;
+                                document.getElementById("favorites-empty-title").textContent =
+                                    document.getElementById("favorites-page").dataset.categoria === "todos"
+                                        ? "Aún no tienes favoritos"
+                                        : "No tienes favoritos en esta categoría";
+                            }
+                        }
+                    }, 180);
+                }
+
+                relatedButtons.forEach((button) => { button.disabled = true; });
+                modalButton.disabled = true;
+                try {
+                    const csrf = document.querySelector('#order-form [name="csrfmiddlewaretoken"]')?.value;
+                    const response = await fetch("{% url 'toggle_favorito' %}", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                            "X-CSRFToken": csrf,
+                        },
+                        body: new URLSearchParams({ slug }),
+                    });
+                    if (!response.ok) throw new Error("No se pudo guardar el favorito.");
+                    const result = await response.json();
+                    if (result.favorito !== willBeFavorite) updateFavoriteState(slug, result.favorito);
+                    const count = document.getElementById("favorites-count");
+                    if (count) count.textContent = result.cantidad;
+                } catch (_) {
+                    window.alert("No se pudo guardar el cambio. Se volverá a cargar tu lista.");
+                    window.location.reload();
+                } finally {
+                    relatedButtons.forEach((button) => { button.disabled = false; });
+                    modalButton.disabled = false;
+                }
+            }
+            function animateFavorite(button) {
+                button.classList.remove("heart-pop");
+                void button.offsetWidth;
+                button.classList.add("heart-pop");
+                window.setTimeout(() => button.classList.remove("heart-pop"), 380);
+            }
+            document.querySelectorAll("[data-favorite-toggle]").forEach((button) => paintFavorite(button, isFavorite(button.dataset.favoriteToggle)));
+
+            function updateOrderTotal() {
+                let total = 0;
+                document.querySelectorAll("[data-order-option]").forEach((row) => {
+                    const checkbox = row.querySelector(".order-checkbox");
+                    const quantity = row.querySelector(".order-quantity");
+                    row.classList.toggle("is-selected", checkbox.checked);
+                    quantity.disabled = !checkbox.checked;
+                    if (checkbox.checked) total += Number(row.dataset.price) * (Number(quantity.value) || 0);
+                });
+                document.getElementById("order-total").textContent = `S/${total.toFixed(2)}`;
+            }
+
+            function openOrderDialog(slug) {
+                dialog.close();
+                document.querySelectorAll("[data-order-option]").forEach((row) => {
+                    const checkbox = row.querySelector(".order-checkbox");
+                    checkbox.checked = row.dataset.slug === slug;
+                    row.querySelector(".order-quantity").value = "1";
+                });
+                updateOrderTotal();
+                orderDialog.showModal();
+            }
+
+            document.addEventListener("click", (event) => {
+                const favoriteButton = event.target.closest("[data-favorite-toggle]");
+                if (favoriteButton) {
+                    event.preventDefault(); event.stopPropagation();
+                    toggleFavorite(favoriteButton.dataset.favoriteToggle);
+                    return;
+                }
+                if (event.target.closest("[data-favorite-modal]")) {
+                    const button = document.getElementById("modal-favorite");
+                    toggleFavorite(button.dataset.slug);
+                    return;
+                }
+                if (event.target.closest("#modal-buy-button")) {
+                    openOrderDialog(document.getElementById("modal-buy-button").dataset.slug);
+                    return;
+                }
+                const card = event.target.closest("[data-plato-info]");
+                if (!card) return;
+                event.preventDefault();
+                image.src = card.dataset.imagen;
+                image.alt = card.dataset.nombre;
+                document.getElementById("modal-food-category").textContent = card.dataset.categoria;
+                document.getElementById("modal-food-name").textContent = card.dataset.nombre;
+                document.getElementById("modal-food-rating").textContent = `★ ${card.dataset.calificacion}`;
+                document.getElementById("modal-food-description").textContent = card.dataset.descripcion;
+                document.getElementById("modal-food-price").textContent = card.dataset.precio === "Por confirmar" ? "Por confirmar" : `S/${card.dataset.precio}`;
+                const precioRegular = document.getElementById("modal-food-regular-price");
+                precioRegular.hidden = !card.dataset.precioRegular;
+                precioRegular.textContent = card.dataset.precioRegular ? `S/${card.dataset.precioRegular}` : "";
+                document.getElementById("modal-buy-button").dataset.slug = card.dataset.slug;
+                const favorite = document.getElementById("modal-favorite");
+                favorite.dataset.slug = card.dataset.slug;
+                paintFavorite(favorite, isFavorite(card.dataset.slug));
+                const platosListos = Math.max(0, Number(card.dataset.platosListos) || 0);
+                const porcentaje = Math.min(100, Math.max(0, Number(card.dataset.porcentajeRaciones) || 0));
+                const litrosDisponibles = card.dataset.disponiblesLitros;
+                const porcentajeLitros = Math.min(100, Math.max(0, Number(card.dataset.porcentajeDisponible) || 0));
+                const servingSize = document.getElementById("modal-food-serving-size");
+                const progressBar = document.getElementById("modal-food-progressbar");
+                if (litrosDisponibles) {
+                    document.getElementById("modal-food-servings").textContent = litrosDisponibles;
+                    document.getElementById("modal-food-servings-label").textContent = "L disponibles";
+                    progressBar.setAttribute("aria-label", "Litros disponibles");
+                    progressBar.setAttribute("aria-valuenow", porcentajeLitros);
+                    document.getElementById("modal-food-progress").style.width = `${porcentajeLitros}%`;
+                    servingSize.hidden = false;
+                    document.getElementById("modal-food-serving-size-value").textContent = card.dataset.volumenPorcionMl || "Por confirmar";
+                } else {
+                    document.getElementById("modal-food-servings").textContent = platosListos;
+                    document.getElementById("modal-food-servings-label").textContent = "platos listos";
+                    progressBar.setAttribute("aria-label", "Platos listos");
+                    progressBar.setAttribute("aria-valuenow", porcentaje);
+                    document.getElementById("modal-food-progress").style.width = `${porcentaje}%`;
+                    servingSize.hidden = true;
+                }
+                ingredientList.replaceChildren();
+                card.dataset.ingredientes.split(",").map((item) => item.trim()).filter(Boolean).forEach((item) => {
+                    const ingredient = document.createElement("li"); ingredient.textContent = item; ingredientList.appendChild(ingredient);
+                });
+                document.getElementById("modal-food-calories").textContent = card.dataset.calorias;
+                document.getElementById("modal-food-protein").textContent = card.dataset.proteina;
+                document.getElementById("modal-food-carbs").textContent = card.dataset.carbohidratos;
+                dialog.showModal();
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.target.closest?.("[data-favorite-toggle]")) return;
+                const card = event.target.closest?.("[data-plato-info]");
+                if (card && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); card.click(); }
+            });
+            document.getElementById("modal-buy-button").addEventListener("click", (event) => {
+                event.stopPropagation();
+                openOrderDialog(event.currentTarget.dataset.slug);
+            });
+            document.querySelectorAll("[data-order-option]").forEach((row) => {
+                row.querySelector(".order-checkbox").addEventListener("change", updateOrderTotal);
+                row.querySelector(".order-quantity").addEventListener("input", updateOrderTotal);
+            });
+            document.getElementById("order-form").addEventListener("submit", (event) => {
+                if (!document.querySelector(".order-checkbox:checked")) { event.preventDefault(); alert("Selecciona al menos un producto para tu pedido."); }
+            });
+            dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+            orderDialog.querySelector(".dialog-close").addEventListener("click", () => orderDialog.close());
+            for (const modal of [dialog, orderDialog]) modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
+        })();
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,92 @@
+{% extends 'comidas/base.html' %}
+{% block title %}Entrega y pago | Nuba{% endblock %}
+{% block content %}
+<section class="page-intro checkout-intro">
+    <p class="eyebrow">CASI LISTO</p>
+    <h1>Entrega y pago · Pedido #{{ numero_pedido_carrito|stringformat:"03d" }}</h1>
+    <p class="hero-copy">Elige dónde recibir tu pedido y cómo prefieres pagar.</p>
+    <a class="order-history-shortcut" href="{% url 'mis_pedidos' %}">Ver mis recibos guardados →</a>
+</section>
+
+{% for message in messages %}<div class="account-message">{{ message }}</div>{% endfor %}
+
+<form method="post" class="checkout-layout" data-checkout-form>
+    {% csrf_token %}
+    <div class="checkout-sections">
+        <section class="checkout-card">
+            <p class="checkout-step">PASO 1</p>
+            <h2>Dirección de entrega</h2>
+            {% if form.direccion_guardada.errors %}<div class="form-errors">{{ form.direccion_guardada.errors }}</div>{% endif %}
+            {% if form.direccion_guardada.field.queryset %}
+            <div class="checkout-address-list" id="saved-addresses">
+                {{ form.direccion_guardada }}
+            </div>
+            {% else %}
+            <p class="checkout-hint">Aún no tienes direcciones guardadas. Ingresa una nueva a continuación.</p>
+            {% endif %}
+
+            <label class="new-address-toggle" for="{{ form.usar_nueva_direccion.id_for_label }}">
+                {{ form.usar_nueva_direccion }}<span>{{ form.usar_nueva_direccion.label }}</span>
+            </label>
+            <div class="new-address-fields" id="new-address-fields" {% if not form.usar_nueva_direccion.value %}hidden{% endif %}>
+                <div class="form-field"><label for="{{ form.tipo_direccion_nueva.id_for_label }}">{{ form.tipo_direccion_nueva.label }}</label>{{ form.tipo_direccion_nueva }}{% for error in form.tipo_direccion_nueva.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                <div class="form-field"><label for="{{ form.direccion_nueva.id_for_label }}">{{ form.direccion_nueva.label }}</label>{{ form.direccion_nueva }}{% for error in form.direccion_nueva.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+                <div class="form-field"><label for="{{ form.referencia_nueva.id_for_label }}">{{ form.referencia_nueva.label }}</label>{{ form.referencia_nueva }}{% for error in form.referencia_nueva.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+            </div>
+        </section>
+
+        <section class="checkout-card">
+            <p class="checkout-step">PASO 2</p>
+            <h2>Método de pago</h2>
+            {% if form.metodo_pago.errors %}<div class="form-errors">{{ form.metodo_pago.errors }}</div>{% endif %}
+            <div class="payment-method-list">{{ form.metodo_pago }}</div>
+            <p class="checkout-hint">Yape y Plin quedan pendientes de verificación: esta versión no procesa transferencias ni solicita claves o PIN. La tarjeta estará disponible cuando se integre un proveedor de pagos.</p>
+        </section>
+    </div>
+
+    <aside class="checkout-summary">
+        <h2>Resumen del Pedido #{{ numero_pedido_carrito|stringformat:"03d" }}</h2>
+        <div class="checkout-summary-items">
+            {% for item in items %}
+            <div class="checkout-summary-item"><span>{{ item.cantidad }} × {{ item.nombre }}</span><strong>S/{{ item.subtotal|floatformat:2 }}</strong></div>
+            {% endfor %}
+        </div>
+        <div class="checkout-totals">
+            <p><span>Productos</span><strong>S/{{ subtotal|floatformat:2 }}</strong></p>
+            <p><span>Envío</span><strong>S/{{ costo_envio|floatformat:2 }}</strong></p>
+            <p class="checkout-grand-total"><span>Total</span><strong>S/{{ total|floatformat:2 }}</strong></p>
+        </div>
+        <div class="delivery-estimate"><span aria-hidden="true">◷</span><p>Entrega estimada<strong>{{ minutos_desde }}–{{ minutos_hasta }} min aprox.</strong></p></div>
+        <button class="primary-button checkout-submit" type="submit">Confirmar pedido</button>
+        <p class="checkout-hint checkout-final-note">El pedido se guardará en tu cuenta. No se hará un cobro automático en esta versión.</p>
+        <a class="checkout-back-link" href="{% url 'pedido' %}">Volver a mi pedido</a>
+    </aside>
+</form>
+
+<script>
+    (() => {
+        const checkbox = document.getElementById("{{ form.usar_nueva_direccion.id_for_label }}");
+        const newFields = document.getElementById("new-address-fields");
+        const savedAddresses = document.getElementById("saved-addresses");
+        if (!checkbox || !newFields) return;
+        const updateAddressChoice = () => {
+            newFields.hidden = !checkbox.checked;
+            if (savedAddresses) savedAddresses.hidden = checkbox.checked;
+        };
+        checkbox.addEventListener("change", updateAddressChoice);
+        updateAddressChoice();
+    })();
+</script>
+<script>
+    (() => {
+        const form = document.querySelector("[data-checkout-form]");
+        const button = form?.querySelector('button[type="submit"]');
+        if (!form || !button) return;
+        form.addEventListener("submit", () => {
+            if (button.disabled) return;
+            button.disabled = true;
+            button.textContent = "Guardando pedido…";
+        });
+    })();
+</script>
+{% endblock %}

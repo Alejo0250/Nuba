@@ -1,0 +1,58 @@
+{% load static %}
+<form class="demo-payment-brands" method="post" action="{% url 'pago_demo' pedido.pk %}" data-provider-switch aria-label="Elige Yape o Plin">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="cambiar_metodo">
+    <label class="demo-payment-brand {% if pedido.metodo_pago == 'yape' %}is-selected{% endif %}">
+        <input type="radio" name="metodo_pago" value="yape" {% if pedido.metodo_pago == 'yape' %}checked{% endif %}>
+        <img src="{% static 'comidas/img/logos/logo-yape.jpg' %}" alt=""><span>Yape</span>
+    </label>
+    <label class="demo-payment-brand {% if pedido.metodo_pago == 'plin' %}is-selected{% endif %}">
+        <input type="radio" name="metodo_pago" value="plin" {% if pedido.metodo_pago == 'plin' %}checked{% endif %}>
+        <img src="{% static 'comidas/img/logos/logo-plin.png' %}" alt=""><span>Plin</span>
+    </label>
+</form>
+<p class="demo-method-status" data-method-status role="status" aria-live="polite">Selecciona el método que prefieras. El pedido no se duplica.</p>
+<script>
+    (() => {
+        const form = document.querySelector("[data-provider-switch]");
+        if (!form) return;
+        let selected = form.querySelector("input[name='metodo_pago']:checked");
+        form.addEventListener("change", async (event) => {
+            if (event.target.name !== "metodo_pago") return;
+            const choice = event.target;
+            const previous = selected;
+            const status = document.querySelector("[data-method-status]");
+            const csrf = form.querySelector("[name='csrfmiddlewaretoken']").value;
+            const data = new URLSearchParams(new FormData(form));
+            form.querySelectorAll(".demo-payment-brand").forEach((label) => {
+                label.classList.toggle("is-selected", label.contains(choice));
+            });
+            form.querySelectorAll("input[name='metodo_pago']").forEach((input) => { input.disabled = true; });
+            status.textContent = "Actualizando método…";
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest" },
+                    body: data,
+                });
+                const result = await response.json();
+                if (!response.ok || !result.ok) throw new Error(result.error || "No se pudo actualizar.");
+                selected = choice;
+                const methodLabel = document.querySelector("[data-current-method]");
+                if (methodLabel) methodLabel.textContent = result.metodo_label;
+                status.textContent = `Método actualizado: ${result.metodo_label}.`;
+                document.querySelectorAll(".demo-payment-failed").forEach((notice) => notice.remove());
+            } catch (_) {
+                choice.checked = false;
+                if (previous) previous.checked = true;
+                form.querySelectorAll(".demo-payment-brand").forEach((label) => {
+                    label.classList.toggle("is-selected", label.contains(previous));
+                });
+                status.textContent = "No se pudo guardar. Intenta seleccionar el método otra vez.";
+            } finally {
+                form.querySelectorAll("input[name='metodo_pago']").forEach((input) => { input.disabled = false; });
+            }
+        });
+    })();
+</script>

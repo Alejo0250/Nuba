@@ -1,0 +1,28 @@
+{% extends 'comidas/base.html' %}
+{% block title %}Confirmar pago de prueba | Nuba{% endblock %}
+{% block content %}
+<section class="demo-payment-page demo-qr-mobile-page">
+    {% if aprobado %}
+    <div class="confirmation-mark payment-success-pop" aria-hidden="true">✓</div>
+    <p class="eyebrow">NUBA · PEDIDO #{{ pedido.numero_pedido|stringformat:"03d" }}</p>
+    <h1 class="demo-qr-success-title">¡Pago realizado con éxito!</h1>
+    <p class="demo-qr-success-copy">La simulación fue aprobada. No se realizó ningún cobro.</p>
+    <div class="demo-payment-card demo-qr-result-card">
+        <div class="demo-payment-amount"><span>Total del pedido</span><strong>S/{{ pedido.total|floatformat:2 }}</strong></div>
+        <p class="demo-qr-success-copy">Esta pantalla ya está actualizada. La página de la computadora también mostrará la confirmación en unos segundos.</p>
+    </div>
+    {% else %}
+    <div class="demo-payment-banner"><strong>MODO DEMOSTRACIÓN</strong><span>Solo se actualizará el estado de prueba del pedido.</span></div>
+    <header class="demo-payment-heading">
+        <p class="eyebrow">NUBA · PEDIDO #{{ pedido.numero_pedido|stringformat:"03d" }}</p>
+        <h1>Confirmar pago</h1>
+        <p>Estás confirmando una simulación de pago; no se enviará dinero.</p>
+    </header>
+    <div class="demo-payment-card">
+        <div class="demo-payment-amount"><span>Total del pedido</span><strong>S/{{ pedido.total|floatformat:2 }}</strong></div>
+        <div class="demo-payment-detail"><span>Método</span><strong>{{ pedido.get_metodo_pago_display }} · prueba</strong></div>
+        <form method="post" class="demo-qr-confirm-form">{% csrf_token %}<button class="demo-approve-button" type="submit">Confirmar pago de prueba</button></form>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

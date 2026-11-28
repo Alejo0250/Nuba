@@ -1,0 +1,55 @@
+{% extends 'comidas/base.html' %}
+{% load static %}
+{% block title %}Mis favoritos | Nuba{% endblock %}
+{% block content %}
+<section class="favorites-page" id="favorites-page" data-categoria="{{ categoria_actual }}">
+    <header class="page-intro favorites-intro">
+        <p class="eyebrow">TU COLECCIÓN</p>
+        <h1>Mis favoritos</h1>
+        <p class="hero-copy">Tus platos guardados, en el orden en que los agregaste.</p>
+    </header>
+
+    <nav class="favorite-filters" aria-label="Filtrar favoritos por categoría">
+        <a class="{% if categoria_actual == 'todos' %}is-active{% endif %}" href="{% url 'favoritos' %}">Todos <span id="favorites-count">{{ total_favoritos }}</span></a>
+        {% for categoria in categorias %}
+        <a class="{% if categoria_actual == categoria.slug %}is-active{% endif %}" href="{% url 'favoritos' %}?categoria={{ categoria.slug }}">{{ categoria.nombre }}</a>
+        {% endfor %}
+    </nav>
+
+    <section class="dish-grid favorites-grid" id="favorites-grid" aria-label="Comidas favoritas" {% if not platos %}hidden{% endif %}>
+        {% for plato in platos %}
+        <article class="dish-card js-plato-info favorite-item" role="button" tabindex="0"
+           data-plato-info data-slug="{{ plato.slug }}" data-nombre="{{ plato.nombre }}" data-categoria="{{ plato.categoria_nombre }}"
+           data-imagen="{% static plato.imagen %}" data-descripcion="{{ plato.descripcion }}"
+           data-precio="{{ plato.precio }}" data-precio-regular="{{ plato.precio_regular|default:'' }}" data-calificacion="{{ plato.calificacion }}"
+           data-platos-listos="{{ plato.platos_listos }}" data-porcentaje-raciones="{{ plato.porcentaje_raciones }}"
+           data-volumen-porcion-ml="{{ plato.volumen_porcion_ml|default:'' }}" data-disponibles-litros="{{ plato.disponibles_litros|default:'' }}" data-porcentaje-disponible="{{ plato.porcentaje_disponible|default:0 }}"
+           data-ingredientes="{{ plato.ingredientes|join:', ' }}"
+           data-calorias="{{ plato.calorias }}" data-proteina="{{ plato.proteina }}"
+           data-carbohidratos="{{ plato.carbohidratos }}">
+            <div class="dish-photo-wrap">
+                <img src="{% static plato.imagen %}" alt="{{ plato.nombre }}">
+                <button class="favorite-mark" type="button" data-favorite-toggle="{{ plato.slug }}" aria-label="Quitar de favoritos" aria-pressed="true">
+                    <img src="{% static 'comidas/img/logos/logo-corazon2.png' %}" alt="">
+                </button>
+            </div>
+            <div class="dish-card-copy">
+                <span class="dish-category">{{ plato.categoria_nombre }}</span>
+                <h2>{{ plato.nombre }}</h2>
+                <p>{{ plato.descripcion }}</p>
+                <div class="food-meta">
+                    <span class="rating">★ {{ plato.calificacion }}</span>
+                    <span class="card-price">{% if plato.precio == 'Por confirmar' %}Precio por confirmar{% else %}S/{{ plato.precio }}{% endif %}</span>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </section>
+    <div class="empty-state favorites-empty" id="favorites-empty-state" {% if platos %}hidden{% endif %}>
+        <span class="favorites-empty-heart" aria-hidden="true">♡</span>
+        <h2 id="favorites-empty-title">{% if categoria_actual == 'todos' %}Aún no tienes favoritos{% else %}No tienes favoritos en esta categoría{% endif %}</h2>
+        <p>Marca el corazón de una comida para guardarla aquí.</p>
+        <a class="primary-button" href="{% url 'explorar' %}">Explorar comidas</a>
+    </div>
+</section>
+{% endblock %}

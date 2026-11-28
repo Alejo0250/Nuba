@@ -1,0 +1,51 @@
+{% extends 'comidas/base.html' %}
+{% load static %}
+{% block title %}Pedido recibido | Nuba{% endblock %}
+{% block content %}
+<section class="order-confirmation">
+    <div class="confirmation-mark {% if pedido.estado_pago == 'demo_aprobado' %}payment-success-pop{% endif %}" aria-hidden="true">✓</div>
+    <p class="eyebrow">NUBA · PEDIDO #{{ pedido.numero_pedido|stringformat:"03d" }}</p>
+    <h1>{% if pedido.estado_pago == 'demo_aprobado' %}¡Pago realizado con éxito!{% else %}¡Recibimos tu pedido!{% endif %}</h1>
+    <p class="confirmation-lead">Tiempo estimado de entrega: <strong>{{ pedido.entrega_minutos_desde }}–{{ pedido.entrega_minutos_hasta }} min aprox.</strong></p>
+    {% if pedido.estado_pago == 'demo_aprobado' %}<p class="demo-payment-result demo-payment-success payment-success-message" role="status">Pago simulado correctamente. No se realizó ningún cobro real.</p>{% endif %}
+
+    <div class="confirmation-grid">
+        <section class="checkout-card">
+            <h2>Entrega</h2>
+            <p><strong>{{ pedido.direccion.get_tipo_display|default:"Dirección" }}</strong><br>{{ pedido.direccion_entrega }}</p>
+            {% if pedido.referencia_entrega %}<p class="checkout-hint">Referencia: {{ pedido.referencia_entrega }}</p>{% endif %}
+            <h2 class="confirmation-subheading">Pago</h2>
+            <p><strong>{{ pedido.get_metodo_pago_display }}</strong></p>
+            {% if pedido.metodo_pago == 'efectivo' %}
+            <p class="checkout-hint">Pagarás en efectivo al recibir el pedido.</p>
+            {% elif pedido.estado_pago == 'demo_aprobado' %}
+            <p class="checkout-hint">La simulación aprobó el pago. El pedido pasó a preparación; no hubo un cobro real.</p>
+            {% elif pedido.estado_pago == 'demo_rechazado' %}
+            <p class="checkout-hint">La simulación fue rechazada. No se realizó ningún cobro.</p>
+            <a class="checkout-back-link" href="{% url 'pago_demo' pedido.pk %}">Volver a intentar</a>
+            {% else %}
+            <p class="checkout-hint">El pago está pendiente. Esta página todavía no procesa transferencias.</p>
+            <a class="checkout-back-link" href="{% url 'pago_demo' pedido.pk %}">Abrir simulación</a>
+            {% endif %}
+        </section>
+        <aside class="checkout-summary">
+            <h2>Resumen</h2>
+            {% for grupo in items_por_categoria %}
+            <section class="receipt-category">
+                <h3>{{ grupo.nombre }}</h3>
+                {% for item in grupo.items %}
+                <div class="checkout-summary-item"><span>{{ item.cantidad }} × {{ item.nombre_plato }}</span><strong>S/{{ item.subtotal|floatformat:2 }}</strong></div>
+                {% endfor %}
+            </section>
+            {% endfor %}
+            <div class="checkout-totals">
+                <p><span>Productos</span><strong>S/{{ pedido.subtotal|floatformat:2 }}</strong></p>
+                <p><span>Envío</span><strong>S/{{ pedido.costo_envio|floatformat:2 }}</strong></p>
+                <p class="checkout-grand-total"><span>Total</span><strong>S/{{ pedido.total|floatformat:2 }}</strong></p>
+            </div>
+            <a class="primary-button checkout-submit" href="{% url 'explorar' %}">Seguir explorando</a>
+            <a class="secondary-button checkout-submit" href="{% url 'mis_pedidos' %}">Ver mis pedidos</a>
+        </aside>
+    </div>
+</section>
+{% endblock %}

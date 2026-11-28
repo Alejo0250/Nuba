@@ -1,0 +1,36 @@
+{% extends 'comidas/base.html' %}
+{% load static %}
+{% block title %}{{ categoria.nombre }} | Nuba{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'explorar' %}">Explorar</a><span>/</span>{{ categoria.nombre }}</div>
+<section class="page-intro category-intro">
+    <p class="eyebrow">ELIGE ALGO RICO</p>
+    <h1>{{ categoria.nombre }}</h1>
+    <p class="hero-copy">{{ categoria.nota }}</p>
+</section>
+<form class="search-form compact-search" action="" method="get">
+    <span aria-hidden="true">⌕</span>
+    <input type="search" name="q" value="{{ consulta }}" placeholder="Buscar en {{ categoria.nombre|lower }}..." aria-label="Buscar en {{ categoria.nombre }}">
+    <button type="submit">Buscar</button>
+</form>
+{% if platos %}
+<section class="dish-grid">
+    {% for plato in platos %}
+    <article class="dish-card js-plato-info" role="button" tabindex="0"
+       data-plato-info data-slug="{{ plato.slug }}" data-nombre="{{ plato.nombre }}" data-categoria="{{ plato.categoria_nombre }}"
+       data-imagen="{% static plato.imagen %}" data-descripcion="{{ plato.descripcion }}"
+       data-precio="{{ plato.precio }}" data-precio-regular="{{ plato.precio_regular|default:'' }}" data-calificacion="{{ plato.calificacion }}"
+       data-platos-listos="{{ plato.platos_listos }}" data-porcentaje-raciones="{{ plato.porcentaje_raciones }}"
+       data-volumen-porcion-ml="{{ plato.volumen_porcion_ml|default:'' }}" data-disponibles-litros="{{ plato.disponibles_litros|default:'' }}" data-porcentaje-disponible="{{ plato.porcentaje_disponible|default:0 }}"
+       data-ingredientes="{{ plato.ingredientes|join:', ' }}"
+       data-calorias="{{ plato.calorias }}" data-proteina="{{ plato.proteina }}"
+       data-carbohidratos="{{ plato.carbohidratos }}">
+       <div class="dish-photo-wrap"><img src="{% static plato.imagen %}" alt="{{ plato.nombre }}"><button class="favorite-mark" type="button" data-favorite-toggle="{{ plato.slug }}" aria-label="Agregar a favoritos" aria-pressed="false"><img src="{% static 'comidas/img/logos/logo-corazon1.png' %}" alt=""></button></div>
+        <div class="dish-card-copy"><span class="dish-category">{{ plato.categoria_nombre }}</span><h2>{{ plato.nombre }}</h2><p>{{ plato.descripcion }}</p><div class="food-meta"><span class="rating">★ {{ plato.calificacion }}</span><span class="card-price">{% if plato.precio_regular %}<s>S/{{ plato.precio_regular }}</s><strong>S/{{ plato.precio }}</strong>{% else %}<strong>{% if plato.precio == 'Por confirmar' %}Precio por confirmar{% else %}S/{{ plato.precio }}{% endif %}</strong>{% endif %}</span></div></div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<div class="empty-state"><h2>No encontramos platos</h2><p>Prueba con otra búsqueda.</p><a class="text-link" href="{% url 'explorar_categoria' categoria.slug %}">Ver toda la categoría</a></div>
+{% endif %}
+{% endblock %}

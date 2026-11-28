@@ -1,0 +1,25 @@
+{% extends 'comidas/base.html' %}
+{% block title %}Crear cuenta | Nuba{% endblock %}
+{% block content %}
+<section class="account-page">
+    <div class="account-card account-card-wide">
+        <p class="eyebrow">NUBA · NUEVA CUENTA</p>
+        <h1>Regístrate</h1>
+        <p class="account-intro">Guarda tus datos para que pedir tu comida sea más sencillo.</p>
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <form method="post" class="account-form">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<small class="field-hint">{{ field.help_text }}</small>{% endif %}
+                {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+            </div>
+            {% endfor %}
+            <button class="primary-button account-submit" type="submit">Crear cuenta</button>
+        </form>
+        <p class="account-switch">¿Ya tienes cuenta? <a href="{% url 'iniciar_sesion' %}">Inicia sesión</a></p>
+    </div>
+</section>
+{% endblock %}

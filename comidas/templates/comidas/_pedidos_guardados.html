@@ -1,0 +1,47 @@
+{% if request.user.is_authenticated %}
+<section class="cart-pending-orders cart-saved-orders" aria-label="Pedidos guardados">
+    <div class="cart-pending-heading">
+        <div><p class="eyebrow">GUARDADOS</p><h2>Pedidos guardados</h2></div>
+        <div class="saved-order-actions">
+            <a href="{% url 'mis_pedidos' %}">Ver todos →</a>
+            {% if pedidos_guardados %}
+            <form method="post" action="{% url 'pedido' %}" onsubmit="return confirm('¿Eliminar todo el historial de pedidos guardados? Esta acción también elimina los pagos pendientes. Los pedidos nuevos del carrito no se modificarán.');">
+                {% csrf_token %}<input type="hidden" name="accion" value="eliminar_historial">
+                <button class="delete-order-history" type="submit" aria-label="Eliminar historial de pedidos guardados" title="Eliminar historial de pedidos guardados">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>
+                    <span>Eliminar historial</span>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% if pedidos_guardados %}
+    <p class="cart-pending-note">Estos pedidos ya están registrados en tu cuenta. Puedes volver a pagar los que siguen pendientes.</p>
+    <div class="cart-pending-list">
+        {% for pedido_guardado in pedidos_guardados %}
+        <article class="cart-pending-order">
+            <div class="cart-pending-copy">
+                <strong>Pedido #{{ pedido_guardado.numero_pedido|stringformat:"03d" }}</strong>
+                <span>{{ pedido_guardado.get_estado_display }} · {{ pedido_guardado.get_estado_pago_display }} · {{ pedido_guardado.get_metodo_pago_display }}</span>
+                <div class="cart-pending-categories">
+                    {% for grupo in pedido_guardado.items_por_categoria %}
+                    <p><b>{{ grupo.nombre }}:</b>
+                        {% for item in grupo.items %}{{ item.cantidad }} × {{ item.nombre_plato }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    </p>
+                    {% endfor %}
+                </div>
+            </div>
+            <strong class="cart-pending-total">S/{{ pedido_guardado.total|floatformat:2 }}</strong>
+            {% if pedido_guardado.metodo_pago != 'efectivo' and pedido_guardado.estado_pago != 'demo_aprobado' %}
+            <a class="secondary-button" href="{% url 'pago_demo' pedido_guardado.pk %}">{% if pedido_guardado.estado_pago == 'demo_rechazado' %}Reintentar pago{% else %}Continuar pago{% endif %}</a>
+            {% else %}
+            <a class="secondary-button" href="{% url 'pedido_confirmado' pedido_guardado.pk %}">Ver recibo</a>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="cart-pending-note">Aquí aparecerán los pedidos después de confirmar sus datos de entrega.</p>
+    {% endif %}
+</section>
+{% endif %}

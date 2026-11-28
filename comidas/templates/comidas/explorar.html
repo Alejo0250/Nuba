@@ -1,0 +1,24 @@
+{% extends 'comidas/base.html' %}
+{% load static %}
+{% block title %}Explorar | Nuba{% endblock %}
+{% block content %}
+<section class="page-intro">
+    <p class="eyebrow">ENCUENTRA TU FAVORITO</p>
+    <h1>Explorar</h1>
+    <p class="hero-copy">Busca algo rico o elige una categoría.</p>
+</section>
+<form class="search-form" action="{% url 'explorar' %}" method="get">
+    <span aria-hidden="true">⌕</span>
+    <input type="search" name="q" value="{{ consulta }}" placeholder="Buscar un plato o categoría..." aria-label="Buscar">
+    <button type="submit">Buscar</button>
+</form>
+<section class="category-grid" aria-label="Categorías de platos">
+    {% for categoria in categorias %}
+    <a class="category-card" href="{% url 'explorar_categoria' categoria.slug %}">
+        <img src="{% static categoria.imagen %}" alt="">
+        <div class="category-card-copy"><span>{{ categoria.cantidad }} opciones</span><h2>{{ categoria.nombre }}</h2><p>{{ categoria.nota }}</p></div>
+        <span class="category-arrow">→</span>
+    </a>
+    {% endfor %}
+</section>
+{% endblock %}

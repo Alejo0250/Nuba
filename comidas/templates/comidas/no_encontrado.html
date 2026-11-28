@@ -1,0 +1,5 @@
+{% extends 'comidas/base.html' %}
+{% block title %}No encontrado | Nuba{% endblock %}
+{% block content %}
+<section class="empty-state coming-soon"><p class="eyebrow">404</p><h1>No encontramos esta página</h1><p>El contenido puede haberse movido.</p><a class="primary-button" href="{% url 'inicio' %}">Ir al inicio</a></section>
+{% endblock %}
