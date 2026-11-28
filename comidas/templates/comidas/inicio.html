@@ -70,13 +70,18 @@
                 button.disabled = true;
                 const next = button.dataset.direction === "next";
                 if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    track.scrollLeft = 0;
                     if (next) track.append(cards[0]);
                     else track.prepend(cards[cards.length - 1]);
+                    track.scrollLeft = 0;
                     button.disabled = false;
                     return;
                 }
                 const offset = next ? -10 : 10;
                 try {
+                    // Las flechas recorren desde el inicio para evitar que una posición
+                    // de desplazamiento táctil deje las tarjetas desalineadas en móvil.
+                    track.scrollLeft = 0;
                     const exitAnimation = track.animate(
                         [{ opacity: 1, transform: "translateX(0)" }, { opacity: .45, transform: `translateX(${offset}px)` }],
                         { duration: 110, easing: "ease-in", fill: "forwards" }
@@ -85,6 +90,7 @@
                     exitAnimation.cancel();
                     if (next) track.append(cards[0]);
                     else track.prepend(cards[cards.length - 1]);
+                    track.scrollLeft = 0;
                     track.animate(
                         [{ opacity: .45, transform: `translateX(${-offset}px)` }, { opacity: 1, transform: "translateX(0)" }],
                         { duration: 170, easing: "ease-out" }
